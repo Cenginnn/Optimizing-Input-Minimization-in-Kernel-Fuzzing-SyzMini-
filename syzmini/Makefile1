@@ -1,0 +1,23 @@
+.RECIPEPREFIX = >
+GO   ?= go
+MAIN ?= ./cmd/consume
+
+.PHONY: build test fmt vet run clean
+
+build:
+>$(GO) build ./...
+
+test:
+>$(GO) test ./...
+
+fmt:
+>gofmt -l -w .
+
+vet:
+>$(GO) vet ./...
+
+run: build
+>$(GO) run $(MAIN)
+
+clean:
+>rm -rf bin
