@@ -85,3 +85,49 @@ These tests use synthetic counters to check traceability, input preservation,
 failed-parse preservation, custom output paths and compatibility with the
 mean/sample-standard-deviation summary. They are software checks, not evidence
 of kernel fuzzing performance or independent experiment runs.
+
+## Exporting report statistics and sampled throughput
+
+From the repository root:
+
+```sh
+python3 scripts/summarize_runs.py \
+  experiments/results/syzmini-r1/metrics.csv \
+  experiments/results/syzmini-r2/metrics.csv \
+  experiments/results/syzmini-r3/metrics.csv \
+  --output experiments/results/summary.csv
+```
+
+The optional output contains one row per final-counter metric, with columns
+`metric,runs,mean,sample_stddev,min,max`. Standard deviation uses the sample
+formula (n - 1); numeric exports retain precision rather than the two-decimal
+console display. The parent output directory must exist. Input CSVs cannot be
+used as the output destination, and the file is replaced atomically after
+validation. Without `--output`, the command only prints to the terminal.
+
+Per-run throughput uses
+`(last executed - first executed) / hours between first and last status samples`.
+For example, counters 100 and 120 one hour apart mean 20 executed/hour, not 120.
+This observed sample window excludes startup and any time after the last sample;
+it must not be described as the full manager runtime. Throughput appears once,
+after the final-counter table, and is not mixed into that table's metrics.
+
+A legacy CSV without a timestamp column can still provide final-counter
+statistics, with throughput shown as N/A. A single sample or zero-length sample
+window also yields N/A. Malformed/missing timestamps in a timestamp-bearing CSV,
+backwards time, or a decreasing executed counter cause an error; investigate or
+split restarted sessions instead of silently combining them.
+
+These checks cannot establish that separate files represent independent runs or
+matching environments. Review metadata, duration, corpus, kernel and VM settings
+before comparing results. The export summarizes your counters; it does not itself
+establish a Paper-vs-Ours comparison or reproduction verdict.
+
+Run all synthetic-data regression tests with:
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+The Python checks also run automatically on pushes and pull requests through
+GitHub Actions. They do not boot VMs or run kernel fuzzing.
