@@ -59,14 +59,34 @@ with open(config_path, "w", encoding="utf-8") as f:
     f.write("\n")
 PY
 
+STARTED_AT="$(date --iso-8601=seconds)"
+STARTED_EPOCH="$(date +%s)"
+
+if [[ -n "$(git -C "$ROOT" status --porcelain)" ]]; then
+    REPOSITORY_DIRTY=true
+else
+    REPOSITORY_DIRTY=false
+fi
+
 {
     printf 'run_id=%s\n' "$RUN_ID"
-    printf 'started_at=%s\n' "$(date --iso-8601=seconds)"
+    printf 'started_at=%s\n' "$STARTED_AT"
     printf 'planned_duration=%s\n' "$RUN_DURATION"
+
     printf 'repository_commit=%s\n' \
         "$(git -C "$ROOT" rev-parse HEAD)"
+
+    printf 'repository_dirty=%s\n' "$REPOSITORY_DIRTY"
+
     printf 'influence_sha256=%s\n' \
         "$(sha256sum "$INFLUENCE_FILE" | awk '{print $1}')"
+
+    printf 'manager_config_sha256=%s\n' \
+        "$(sha256sum "$RESULT_DIR/manager.cfg" | awk '{print $1}')"
+
+    printf 'kernel_config_sha256=%s\n' \
+        "$(sha256sum "$KERNEL_DIR/.config" | awk '{print $1}')"
+
 } > "$RESULT_DIR/run-info.txt"
 
 echo "Starting SyzMini..."
@@ -84,8 +104,29 @@ timeout --signal=INT --kill-after=60s "$RUN_DURATION" "$MANAGER" \
 status=${PIPESTATUS[0]}
 set -e
 
-printf 'exit_code=%s\nfinished_at=%s\n' \
-  "$status" "$(date --iso-8601=seconds)" \
-  >> "$RESULT_DIR/run-info.txt"
+FINISHED_AT="$(date --iso-8601=seconds)"
+FINISHED_EPOCH="$(date +%s)"
+ELAPSED_SECONDS=$((FINISHED_EPOCH - STARTED_EPOCH))
+
+{
+    printf 'exit_code=%s\n' "$status"
+    printf 'finished_at=%s\n' "$FINISHED_AT"
+    printf 'elapsed_seconds=%s\n' "$ELAPSED_SECONDS"
+
+    case "$status" in
+        0)
+            printf 'exit_class=normal_exit\n'
+            ;;
+        124)
+            printf 'exit_class=timeout_status\n'
+            ;;
+        137)
+            printf 'exit_class=sigkill_status_check_logs\n'
+            ;;
+        *)
+            printf 'exit_class=nonzero_exit_check_logs\n'
+            ;;
+    esac
+} >> "$RESULT_DIR/run-info.txt"
 
 exit "$status"
