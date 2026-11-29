@@ -93,7 +93,6 @@ func (mgr *Manager) httpConfig(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Write(data)
 }
-
 func (mgr *Manager) httpSyscalls(w http.ResponseWriter, r *http.Request) {
 	data := &UISyscallsData{
 		Name: mgr.cfg.Name,
@@ -136,6 +135,21 @@ func (mgr *Manager) collectStats() []UIStat {
 		{Name: "signal", Value: fmt.Sprint(rawStats["signal"])},
 		{Name: "coverage", Value: fmt.Sprint(rawStats["coverage"]), Link: "/cover"},
 	}
+
+	// ====== 新增：将影响矩阵的状态展示在网页首页 ======
+	if mgr.stats.InfluenceMatrixLoaded {
+		stats = append(stats, UIStat{
+			Name:  "influence matrix",
+			Value: fmt.Sprintf("%d x %d", mgr.stats.InfluenceMatrixSize, mgr.stats.InfluenceMatrixSize),
+		})
+	} else {
+		stats = append(stats, UIStat{
+			Name:  "influence matrix",
+			Value: "not loaded",
+		})
+	}
+	// =================================================
+
 	if mgr.coverFilter != nil {
 		stats = append(stats, UIStat{
 			Name: "filtered coverage",
@@ -254,7 +268,6 @@ const (
 	DoRawCover
 	DoFilterPCs
 )
-
 func (mgr *Manager) httpCover(w http.ResponseWriter, r *http.Request) {
 	if !mgr.cfg.Cover {
 		mgr.httpCoverFallback(w, r)
@@ -547,8 +560,7 @@ func (mgr *Manager) httpReport(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "wrong id", http.StatusBadRequest)
 		return
 	}
-
-	desc, err := os.ReadFile(filepath.Join(mgr.crashdir, crashID, "description"))
+desc, err := os.ReadFile(filepath.Join(mgr.crashdir, crashID, "description"))
 	if err != nil {
 		http.Error(w, "failed to read description file", http.StatusInternalServerError)
 		return
@@ -809,7 +821,7 @@ var summaryTemplate = pages.Create(`
 		<td class="stat_name">{{$s.Name}}</td>
 		<td class="stat_value">
 			{{if $s.Link}}
-				<a href="{{$s.Link}}">{{$s.Value}}</a>
+				<a href=" ">{{$s.Value}}</a >
 			{{else}}
 				{{$s.Value}}
 			{{end}}
@@ -821,22 +833,22 @@ var summaryTemplate = pages.Create(`
 <table class="list_table">
 	<caption>Crashes:</caption>
 	<tr>
-		<th><a onclick="return sortTable(this, 'Description', textSort)" href="#">Description</a></th>
-		<th><a onclick="return sortTable(this, 'Count', numSort)" href="#">Count</a></th>
-		<th><a onclick="return sortTable(this, 'Last Time', textSort, true)" href="#">Last Time</a></th>
-		<th><a onclick="return sortTable(this, 'Report', textSort)" href="#">Report</a></th>
+		<th><a onclick="return sortTable(this, 'Description', textSort)" href="#">Description</a ></th>
+		<th><a onclick="return sortTable(this, 'Count', numSort)" href="#">Count</a ></th>
+		<th><a onclick="return sortTable(this, 'Last Time', textSort, true)" href="#">Last Time</a ></th>
+		<th><a onclick="return sortTable(this, 'Report', textSort)" href="#">Report</a ></th>
 	</tr>
 	{{range $c := $.Crashes}}
 	<tr>
-		<td class="title"><a href="/crash?id={{$c.ID}}">{{$c.Description}}</a></td>
+		<td class="title"><a href="/crash?id={{$c.ID}}">{{$c.Description}}</a ></td>
 		<td class="stat {{if not $c.Active}}inactive{{end}}">{{$c.Count}}</td>
 		<td class="time {{if not $c.Active}}inactive{{end}}">{{formatTime $c.LastTime}}</td>
 		<td>
 			{{if $c.Triaged}}
-				<a href="/report?id={{$c.ID}}">{{$c.Triaged}}</a>
+				<a href="/report?id={{$c.ID}}">{{$c.Triaged}}</a >
 			{{end}}
 			{{if $c.Strace}}
-				<a href="/file?name={{$c.Strace}}">Strace</a>
+				<a href="/file?name={{$c.Strace}}">Strace</a >
 			{{end}}
 		</td>
 	</tr>
@@ -867,17 +879,17 @@ var syscallsTemplate = pages.Create(`
 <table class="list_table">
 	<caption>Per-syscall coverage:</caption>
 	<tr>
-		<th><a onclick="return sortTable(this, 'Syscall', textSort)" href="#">Syscall</a></th>
-		<th><a onclick="return sortTable(this, 'Inputs', numSort)" href="#">Inputs</a></th>
-		<th><a onclick="return sortTable(this, 'Coverage', numSort)" href="#">Coverage</a></th>
+		<th><a onclick="return sortTable(this, 'Syscall', textSort)" href="#">Syscall</a ></th>
+		<th><a onclick="return sortTable(this, 'Inputs', numSort)" href="#">Inputs</a ></th>
+		<th><a onclick="return sortTable(this, 'Coverage', numSort)" href="#">Coverage</a ></th>
 		<th>Prio</th>
 	</tr>
 	{{range $c := $.Calls}}
 	<tr>
 		<td>{{$c.Name}}{{if $c.ID }} [{{$c.ID}}]{{end}}</td>
-		<td><a href='/corpus?call={{$c.Name}}'>{{$c.Inputs}}</a></td>
-		<td><a href='/cover?call={{$c.Name}}'>{{$c.Cover}}</a></td>
-		<td><a href='/prio?call={{$c.Name}}'>prio</a></td>
+		<td><a href='/corpus?call={{$c.Name}}'>{{$c.Inputs}}</a ></td>
+		<td><a href='/cover?call={{$c.Name}}'>{{$c.Cover}}</a ></td>
+		<td><a href='/prio?call={{$c.Name}}'>prio</a ></td>
 	</tr>
 	{{end}}
 </table>
@@ -895,7 +907,7 @@ var crashTemplate = pages.Create(`
 <b>{{.Description}}</b>
 
 {{if .Triaged}}
-Report: <a href="/report?id={{.ID}}">{{.Triaged}}</a>
+Report: <a href="/report?id={{.ID}}">{{.Triaged}}</a >
 {{end}}
 
 <table class="list_table">
@@ -909,10 +921,10 @@ Report: <a href="/report?id={{.ID}}">{{.Triaged}}</a>
 	{{range $c := $.Crashes}}
 	<tr>
 		<td>{{$c.Index}}</td>
-		<td><a href="/file?name={{$c.Log}}">log</a></td>
+		<td><a href="/file?name={{$c.Log}}">log</a ></td>
 		<td>
 			{{if $c.Report}}
-				<a href="/file?name={{$c.Report}}">report</a></td>
+				<a href="/file?name={{$c.Report}}">report</a ></td>
 			{{end}}
 		</td>
 		<td class="time {{if not $c.Active}}inactive{{end}}">{{formatTime $c.Time}}</td>
@@ -941,12 +953,12 @@ var corpusTemplate = pages.Create(`
 	{{range $inp := $.Inputs}}
 	<tr>
 		<td>
-			<a href='/cover?input={{$inp.Sig}}'>{{$inp.Cover}}</a>
+			<a href='/cover?input={{$inp.Sig}}'>{{$inp.Cover}}</a >
 	{{if $.RawCover}}
-		/ <a href="/debuginput?sig={{$inp.Sig}}">[raw]</a>
+		/ <a href="/debuginput?sig={{$inp.Sig}}">[raw]</a >
 	{{end}}
 		</td>
-		<td><a href="/input?sig={{$inp.Sig}}">{{$inp.Short}}</a></td>
+		<td><a href="/input?sig={{$inp.Sig}}">{{$inp.Short}}</a ></td>
 	</tr>
 	{{end}}
 </table>
@@ -974,13 +986,13 @@ var prioTemplate = pages.Create(`
 <table class="list_table">
 	<caption>Priorities for {{$.Call}}:</caption>
 	<tr>
-		<th><a onclick="return sortTable(this, 'Prio', floatSort)" href="#">Prio</a></th>
-		<th><a onclick="return sortTable(this, 'Call', textSort)" href="#">Call</a></th>
+		<th><a onclick="return sortTable(this, 'Prio', floatSort)" href="#">Prio</a ></th>
+		<th><a onclick="return sortTable(this, 'Call', textSort)" href="#">Call</a ></th>
 	</tr>
 	{{range $p := $.Prios}}
 	<tr>
 		<td>{{printf "%5v" $p.Prio}}</td>
-		<td><a href='/prio?call={{$p.Call}}'>{{$p.Call}}</a></td>
+		<td><a href='/prio?call={{$p.Call}}'>{{$p.Call}}</a ></td>
 	</tr>
 	{{end}}
 </table>
@@ -1048,7 +1060,7 @@ var rawCoverTemplate = pages.Create(`
 		<td>{{$line.Call}}</td>
 		<td>
 		{{range $id := $line.UpdateIDs}}
-		<a href="/rawcover?input={{$line.Sig}}&update_id={{$id}}">[{{$id}}]</a>
+		<a href="/rawcover?input={{$line.Sig}}&update_id={{$id}}">[{{$id}}]</a >
 		{{end}}
 </td>
 	</tr>
@@ -1056,3 +1068,4 @@ var rawCoverTemplate = pages.Create(`
 </table>
 </body></html>
 `)
+```
