@@ -20,6 +20,21 @@ def status(executed=10):
         "signal 3/4, crashes 0, repro 0, triageQLen 0\n"
     )
 
+def test_legacy_repro_in_progress_format(self):
+    self.log.write_text(
+        status().replace("repro 0", "repro_in_progress 0")
+    )
+
+    result = self.run_parser()
+
+    self.assertEqual(result.returncode, 0, result.stderr)
+
+    with self.output.open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
+
+    self.assertEqual(len(rows), 1)
+    self.assertEqual(rows[0]["repro"], "0")
+    self.assertNotIn("repro_in_progress", rows[0])
 
 class ParseLogTests(unittest.TestCase):
     def setUp(self):
