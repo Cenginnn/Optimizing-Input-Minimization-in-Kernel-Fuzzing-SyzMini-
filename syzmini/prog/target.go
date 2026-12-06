@@ -410,9 +410,7 @@ func (pg *Builder) Finalize() (*Prog, error) {
 	return p, nil
 }
 
-// AnalyzeStaticInfluence builds the static producer and consumer influence
-// matrix of the target. Cell [src][dst] is set to 1 when call src produces a
-// resource that call dst consumes.
+// AnalyzeStaticInfluence builds the static producer-consumer influence matrix
 func (target *Target) AnalyzeStaticInfluence() {
 	typeUses := target.calcTypeUsage()
 	fmt.Printf("number of resource types: %v\n", len(typeUses))
