@@ -1,0 +1,19 @@
+FROM ubuntu:22.04
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y \
+    git wget build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Pin go1.21
+RUN wget https://go.dev/dl/go1.21.13.linux-amd64.tar.gz \
+    && rm -rf /usr/local/go \
+    && tar -C /usr/local -xzf go1.21.13.linux-amd64.tar.gz
+ENV PATH="/usr/local/go/bin:${PATH}"
+
+WORKDIR /work
+COPY . .
+
+RUN go build -v ./prog
+
+CMD ["go", "run", "./prog"]
