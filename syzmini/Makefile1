@@ -1,23 +1,19 @@
-.RECIPEPREFIX = >
-GO   ?= go
-MAIN ?= ./cmd/consume
+# Syzkaller static analysis Makefile
+GO := go
+TARGET := ./prog
 
-.PHONY: build test fmt vet run clean
+.PHONY: build run clean docker
 
 build:
->$(GO) build ./...
-
-test:
->$(GO) test ./...
-
-fmt:
->gofmt -l -w .
-
-vet:
->$(GO) vet ./...
+	$(GO) build -v ./prog
 
 run: build
->$(GO) run $(MAIN)
+	$(GO) run ./prog
 
 clean:
->rm -rf bin
+	rm -f prog
+	rm -f *.out
+
+docker:
+	docker build -t syz-static-analysis .
+	docker run --rm syz-static-analysis
