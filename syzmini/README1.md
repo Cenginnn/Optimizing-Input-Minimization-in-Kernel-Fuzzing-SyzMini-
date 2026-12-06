@@ -1,32 +1,29 @@
-# Consume: Static Syscall Influence Analysis
+# Syzkaller Static Resource Dependency Analysis
+Student ID: 1240002653
 
 ## Project Purpose
-This project builds on the syzkaller `prog` package. It analyzes, for each
-resource type, which syscalls produce and which syscalls consume that resource,
-and derives the static influence matrix `Target.InfluenceMatrix`, which is used
-to order calls in the consume stage.
+This project extends the syzkaller source code to perform static analysis of syscall resource dependencies and construct a producer-consumer influence matrix.
+In the matrix, `InfluenceMatrix[src][dst] = 1` means syscall `src` produces a resource consumed by syscall `dst`.
+It supports fuzzing call sequence analysis and dependency graph mining.
 
-## Original Code, Credit and License
-- Original code: syzkaller project (https://github.com/google/syzkaller),
-  licensed under the Apache License 2.0.
-- The full license text is in `LICENSE` at the repository root. All derived
-  code in this project is distributed under the same Apache 2.0 license.
-- Starting commit: `<fill in the commit hash of the imported original code>`
-- Files modified relative to the original code:
-  - `prog/target.go`
-  - `Makefile`
-  - `Dockerfile`
-  - `.gitignore`
+## Original Code Attribution
+- Upstream repository: https://github.com/google/syzkaller
+- License: Apache-2.0
+- Starting commit: [Fill in the original base commit hash here]
+- List of modified files:
+  1. `prog/prog.go`: Added static dependency analysis functions `AnalyzeStaticInfluence`, `calcTypeUsage`, `mergeDir`; added copyright and project annotation.
+  2. `Makefile`: Added build, test and run targets.
+  3. `Dockerfile`: Pinned environment versions for reproducible execution.
+  4. `README.md`: Project documentation.
+  5. `.gitignore`: Filter rules for the repository.
 
-## Environment (Pinned Versions)
-- OS: Debian 12 (bookworm), kernel 6.1.x
-- Compiler: Go 1.21.5
-- Container runtime: Docker 24.x
-- Go dependency versions are pinned by `go.mod` / `go.sum`; results do not
-  depend on the host machine.
+## Fixed Environment for Reproducibility
+- Operating system: Ubuntu 22.04 LTS
+- Kernel version: 5.15.0
+- Go version: go1.21
+- Dependencies: Full native dependencies of syzkaller
 
-## Setup
-Option 1, containerized (recommended):
+## Build and Run Instructions
+### Local Build
 ```bash
-docker build -t consume:1.0 .
-docker run --rm consume:1.0
+make build
