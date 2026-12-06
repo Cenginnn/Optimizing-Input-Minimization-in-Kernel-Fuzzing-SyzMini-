@@ -368,6 +368,68 @@ func (ctx *linux) extractContext(line []byte) string {
 	return string(line[match[2]:match[3]])
 }
 
+func symbolizeReport(
+    report []byte,
+    prefix int,
+    transform func([]byte) []byte,
+) ([]byte, int, error) {
+    if prefix < 0 || prefix > len(report) {
+        return nil, 0, fmt.Errorf(
+            "invalid report prefix: %d, report length: %d",
+            prefix,
+            len(report),
+        )
+    }
+
+    const initialBufferSize = 64 * 1024
+
+    maxTokenSize := len(report)
+    if maxTokenSize < initialBufferSize {
+        maxTokenSize = initialBufferSize
+    }
+
+    scanner := bufio.NewScanner(bytes.NewReader(report))
+    scanner.Buffer(
+        make([]byte, initialBufferSize),
+        maxTokenSize,
+    )
+
+    var output []byte
+    inputOffset := 0
+
+    for scanner.Scan() {
+        line := append([]byte{}, scanner.Bytes()...)
+        line = append(line, '\n')
+
+        newLine := transform(line)
+
+        // Adjust prefix if symbolization changes the prefix length.
+        if inputOffset < prefix {
+            prefix += len(newLine) - len(line)
+        }
+
+        output = append(output, newLine...)
+        inputOffset += len(line)
+    }
+
+    if err := scanner.Err(); err != nil {
+        return nil, 0, fmt.Errorf(
+            "failed to scan kernel report: %w",
+            err,
+        )
+    }
+
+    if prefix < 0 || prefix > len(output) {
+        return nil, 0, fmt.Errorf(
+            "invalid transformed prefix: %d, report length: %d",
+            prefix,
+            len(output),
+        )
+    }
+
+    return output, prefix, nil
+}
+
 func (ctx *linux) Symbolize(rep *Report) error {
 	if ctx.vmlinux != "" {
 		if err := ctx.symbolize(rep); err != nil {
