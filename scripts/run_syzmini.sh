@@ -70,6 +70,21 @@ fi
 
 {
     printf 'run_id=%s\n' "$RUN_ID"
+        printf 'host_kernel=%s\n' "$(uname -a)"
+
+    printf 'host_os=%s\n' \
+        "$(. /etc/os-release; echo "${PRETTY_NAME:-unknown}")"
+
+    printf 'go_version=%s\n' "$(go version)"
+
+    printf 'gcc_version=%s\n' \
+        "$(gcc --version | head -n 1)"
+
+    printf 'qemu_version=%s\n' \
+        "$(qemu-system-x86_64 --version | head -n 1)"
+
+    printf 'manager_version=%s\n' \
+        "$("$MANAGER" -version 2>&1 | head -n 1)"
     printf 'started_at=%s\n' "$STARTED_AT"
     printf 'planned_duration=%s\n' "$RUN_DURATION"
 
@@ -114,19 +129,22 @@ ELAPSED_SECONDS=$((FINISHED_EPOCH - STARTED_EPOCH))
     printf 'elapsed_seconds=%s\n' "$ELAPSED_SECONDS"
 
     case "$status" in
-        0)
-            printf 'exit_class=normal_exit\n'
-            ;;
-        124)
-            printf 'exit_class=timeout_status\n'
-            ;;
-        137)
-            printf 'exit_class=sigkill_status_check_logs\n'
-            ;;
-        *)
-            printf 'exit_class=nonzero_exit_check_logs\n'
-            ;;
-    esac
+    0)
+        printf 'exit_class=normal_exit\n'
+        ;;
+    124)
+        printf 'exit_class=timeout_reached\n'
+        ;;
+    137)
+        printf 'exit_class=sigkill_or_timeout_kill\n'
+        ;;
+    130)
+        printf 'exit_class=interrupted_by_sigint\n'
+        ;;
+    *)
+        printf 'exit_class=abnormal_exit\n'
+        ;;
+esac
 } >> "$RESULT_DIR/run-info.txt"
 
 exit "$status"
