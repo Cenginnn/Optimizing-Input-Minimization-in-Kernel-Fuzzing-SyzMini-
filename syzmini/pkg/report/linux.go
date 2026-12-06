@@ -464,7 +464,28 @@ func (ctx *linux) symbolize(rep *Report) error {
 	var symbolized []byte
 	
 	// Replace the default scanner initialization.
-	scanner := bufio.NewScanner(bytes.NewReader(rep.Report))
+	symbolized, prefix, err := symbolizeReport(
+	    rep.Report,
+	    rep.reportPrefixLen,
+	    func(line []byte) []byte {
+	        return symbolizeLine(
+	            symb.Symbolize,
+	            ctx.symbols,
+	            ctx.vmlinux,
+	            ctx.kernelBuildSrc,
+	            line,
+	        )
+	    },
+	)
+	
+	if err != nil {
+	    return err
+	}
+	
+	rep.Report = symbolized
+	rep.reportPrefixLen = prefix
+	
+	return nil
 	
 	const defaultBufferSize = 64 * 1024
 	
