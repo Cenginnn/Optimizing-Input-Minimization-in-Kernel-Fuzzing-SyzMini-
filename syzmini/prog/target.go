@@ -1,9 +1,10 @@
 // Copyright 2017 syzkaller project authors. All rights reserved.
 // Use of this source code is governed by Apache 2 LICENSE that can be found in the LICENSE file.
+// Project: syzkaller fuzzing analysis
+// Student ID: 1240002653
+// Original source: https://github.com/google/syzkaller
+// License: Apache-2.0
 
-// Package prog implements the in-memory representation of programs, i.e.
-// sequences of syscalls, together with their generation, mutation, validation
-// and serialization for the executor.
 package prog
 
 import (
