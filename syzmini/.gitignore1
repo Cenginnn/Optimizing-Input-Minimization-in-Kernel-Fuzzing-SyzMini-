@@ -1,18 +1,28 @@
-/bin/
-*.o
-*.a
+# Go build artifacts
 *.out
 *.test
 *.exe
-*.prof
-*.pprof
-trace*.log
-traces/
-*.tar.gz
-*.zip
+/coverage.out
+
+# binaries
+prog
+bin/
+build/
+
+# logs & temp
+*.log
+*.tmp
+*.swp
+
+# large trace / raw data
+*.trace
+*.raw
 *.img
-*.iso
-.env
-*.key
-*.pem
-credentials*
+
+# secrets
+credentials
+.secret
+
+# IDE
+.idea/
+.vscode/
